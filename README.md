@@ -79,7 +79,7 @@ scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo 
 ```
 
 - 上位コントローラは **Raspberry Pi 5**（beta と同じ）。Jetson Orin Nano の案（2026-10）はレイアウトの都合で取り下げた（2026-11-14）
-- Pi 5 と P4 の UART は **USB-UART 変換（AE-FT234X、FTDI FT234X）**、デバイス名は `/dev/serial/by-id/usb-FTDI_FT230X_...` で固定。トランシーバーの UART は **Pi の GPIO14/15（UART0、`/dev/ttyAMA0`）に直結**（2026-11-28 変更）。2026-11-15 の決定では両方 USB-UART 変換（トランシーバー側は秋月 AE-CH9102F-TYPEC-BO）だったが、配線中に CH9102F 基板の 5V–GND が短絡（0.23 Ω、ブリッジは見えず）して Pi の USB 過電流保護が全ポートを落とし（ファンも止まる）、USB シリアル変換がすぐ壊れることもあって直結にした。モジュールも Pi も 3.3V なのでレベル変換は不要。Pi 側は `/boot/firmware/config.txt` に `dtparam=uart0=on`。配線は PA 3P の 1 GND → Pi ピン 6、2（モジュール TX）→ ピン 10（RXD）、3（モジュール RX）→ ピン 8（TXD）。2026-11-29 に CRC 一致のフレーム（DataInput と DataRobot が交互、計約 50 フレーム/s）が届くことを確認
+- Pi 5 と P4 の UART は **USB-UART 変換（AE-FT234X、FTDI FT234X）**、デバイス名は `/dev/serial/by-id/usb-FTDI_FT230X_...` で固定。トランシーバーの UART は **Pi の GPIO14/15（UART0、`/dev/ttyAMA0`）に直結**（2026-11-28 変更）。2026-11-15 の決定では両方 USB-UART 変換（トランシーバー側は秋月 AE-CH9102F-TYPEC-BO）だったが、配線中に CH9102F 基板の 5V–GND が短絡（0.23 Ω、ブリッジは見えず）して Pi の USB 過電流保護が全ポートを落とし（ファンも止まる）、USB シリアル変換がすぐ壊れることもあって直結にした。モジュールも Pi も 3.3V なのでレベル変換は不要。Pi 側は `/boot/firmware/config.txt` に `dtparam=uart0=on`。配線は PA 3P の 1 GND → Pi ピン 6、2（モジュール TX）→ ピン 10（RXD）、3（モジュール RX）→ ピン 8（TXD）。2026-11-29 に CRC 一致のフレーム（DataInput と DataRobot がそれぞれ 50 Hz）が届き、transceiver_module_bridge から `game_data_input` / `game_data_robot` が 50 Hz で出ることを確認
 - 首は Yaw + Pitch の 2 軸。ロール軸は 2026-10-25 の検討（脚の可動域との取り合い、首を短くする）どおり廃止し、2026-11-14 のメカ設計で確定。ソフトでは `roll_joint` を論理関節として残し、ファームは 0 を返す（基板・ファーム・ROS 設定は共有、URDF は首の寸法だけ差し替え）
 - 配線: モータ・基板の配線は単体試験の状態（基板は機体から外した仮配線）。配線ガードの設計と配線長さの最適化はまだ（メカ到着までに設計、組立時に本配線） 🔧
 
