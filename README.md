@@ -45,13 +45,16 @@ bluetoothctl --timeout 15 scan on; bluetoothctl devices        # 「Wireless Con
 bluetoothctl pair <MAC>; bluetoothctl trust <MAC>; bluetoothctl connect <MAC>   # /dev/input/js0 ができる
 # 番号は専用ドライバ（hid-playstation）の並び = rabbits_interface の onefun_ps4_native.yaml（PC の WSL2 とは違う）
 
-# 4. 自動起動（この README の隣の pi/ を Pi にコピーして sudo で入れる。beta の ros2_launch.service は無効化、cloud-init も無効化）
+# 4. ゲームモジュールの UART（GPIO14/15 を UART0 = /dev/ttyAMA0 にする。1 回だけ、再起動が要る）
+echo 'dtparam=uart0=on' | sudo tee -a /boot/firmware/config.txt && sudo reboot
+
+# 5. 自動起動（この README の隣の pi/ を Pi にコピーして sudo で入れる。beta の ros2_launch.service は無効化、cloud-init も無効化）
 scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo bash /tmp/pi/install.sh
 ```
 
 `pi/` の中身: `gamma_launch.sh`（`ros2 launch rabbits_bringup gamma.launch.py device:=/dev/serial/by-id/usb-FTDI_… input:=gamepad gamepad:=onefun_ps4_native rviz:=false`）、`gamma_launch.service`（起動時に上記を `kota0314` で実行、`Restart=always` 3 秒。bridge がシリアルを開けないと launch ごと終わって再起動するので、FT234X を挿せば数秒でつながる）、`install.sh`。ログは `journalctl -u gamma_launch -f`、止めるなら `sudo systemctl stop gamma_launch`。
 
-決めごと: `ROS_DOMAIN_ID` は 42（PC と同じ）。試合中は無線禁止なので Wi-Fi は `rfkill block wlan`（beta のまま、再起動後も保持）。cloud-init は `apt upgrade` 後の再起動で SSH のホスト鍵を作り直すことがあったので無効化（`/etc/cloud/cloud-init.disabled`）。P4 への USB 給電はしない（電源系統の節）。`usb_max_current_enable` は不要（Pi の USB から取るのは USB-UART 変換 2 枚だけ）。
+決めごと: `ROS_DOMAIN_ID` は 42（PC と同じ）。試合中は無線禁止なので Wi-Fi は `rfkill block wlan`（beta のまま、再起動後も保持）。cloud-init は `apt upgrade` 後の再起動で SSH のホスト鍵を作り直すことがあったので無効化（`/etc/cloud/cloud-init.disabled`）。P4 への USB 給電はしない（電源系統の節）。`usb_max_current_enable` は不要（Pi の USB から取るのは FT234X 1 枚とゲームパッド受信機だけ）。
 
 `gamma.repos`（rabbits_bringup）は今は全パッケージ `main`。実機で動いた時点で `vcs export --exact` でコミット固定し、rabcl は gamma_turret_fw の submodule と同じコミットを指す。
 
@@ -59,9 +62,9 @@ scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo 
 
 ```
 [ Raspberry Pi 5 ]  ← ゲーム中は Wi-Fi / Bluetooth を切る（ルール III-5.2）
-  │ USB-A ×4: FT234X（P4 へ）、CH9102F（トランシーバーから）、P4 の 5V 給電、予備（練習用ゲームパッド受信機）
+  │ USB-A ×4: FT234X（P4 へ）、予備（練習用ゲームパッド受信機）。P4 への USB 給電はしない（電源系統の節）
   ├─ USB-UART（AE-FT234X、3.3V TTL、230400）→ gamma_turret の PC_UART
-  └─ USB-UART（AE-CH9102F-TYPEC-BO、3.3V TTL、115200、受信のみ）← トランシーバーモジュール（ゲームモジュール）
+  └─ GPIO14/15（UART0 /dev/ttyAMA0、3.3V、115200、受信のみ）← トランシーバーモジュール（ゲームモジュール、PA 3P）
   ▼
 [ gamma_turret（M5Stack Stamp-P4 / ESP32-P4） ]  ← BNO055 IMU（UART、基板直載せ）
   ├── CAN1（砲塔・ジンバル系）
@@ -76,7 +79,7 @@ scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo 
 ```
 
 - 上位コントローラは **Raspberry Pi 5**（beta と同じ）。Jetson Orin Nano の案（2026-10）はレイアウトの都合で取り下げた（2026-11-14）
-- Pi 5 と P4 / トランシーバーの UART は **USB-UART 変換で取る**（2026-11-15 決定）。P4 側は AE-FT234X（FTDI FT234X）、トランシーバー側は秋月 AE-CH9102F-TYPEC-BO（WCH CH9102F、Linux は ch341 ドライバ）。Pi のピンから直接取る案もあるが、変換基板なら Pi を外して PC に差し替えても同じ配線・同じ手順で動かせることを優先した。デバイス名は `/dev/serial/by-id/`（`usb-FTDI_FT230X_...` / `usb-1a86_USB_Single_Serial_...`）で固定する。CH9102F モジュールは IO 電圧が電源に従うので、トランシーバー側（3.3V TTL）に合わせて 3.3V で使うことを配線時に確認する
+- Pi 5 と P4 の UART は **USB-UART 変換（AE-FT234X、FTDI FT234X）**、デバイス名は `/dev/serial/by-id/usb-FTDI_FT230X_...` で固定。トランシーバーの UART は **Pi の GPIO14/15（UART0、`/dev/ttyAMA0`）に直結**（2026-11-28 変更）。2026-11-15 の決定では両方 USB-UART 変換（トランシーバー側は秋月 AE-CH9102F-TYPEC-BO）だったが、配線中に CH9102F 基板の 5V–GND が短絡（0.23 Ω、ブリッジは見えず）して Pi の USB 過電流保護が全ポートを落とし（ファンも止まる）、USB シリアル変換がすぐ壊れることもあって直結にした。モジュールも Pi も 3.3V なのでレベル変換は不要。Pi 側は `/boot/firmware/config.txt` に `dtparam=uart0=on`。配線は PA 3P の 1 GND → Pi ピン 6、2（モジュール TX）→ ピン 10（RXD）、3（モジュール RX）→ ピン 8（TXD）。2026-11-29 に CRC 一致のフレーム（DataInput と DataRobot が交互、計約 50 フレーム/s）が届くことを確認
 - 首は Yaw + Pitch の 2 軸。ロール軸は 2026-10-25 の検討（脚の可動域との取り合い、首を短くする）どおり廃止し、2026-11-14 のメカ設計で確定。ソフトでは `roll_joint` を論理関節として残し、ファームは 0 を返す（基板・ファーム・ROS 設定は共有、URDF は首の寸法だけ差し替え）
 - 配線: モータ・基板の配線は単体試験の状態（基板は機体から外した仮配線）。配線ガードの設計と配線長さの最適化はまだ（メカ到着までに設計、組立時に本配線） 🔧
 
@@ -112,8 +115,8 @@ scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo 
 | gamma_turret ⇔ gamma_neck | 24V 幹線、CAN1（首モータへ）、CAN2（パススルー） |
 | gamma_neck ⇔ gamma_chassis | スリップリング経由。24V、CAN2、ゲームモジュール線（PA 4P） |
 | gamma_chassis → 各脚・車体機構 | 24V 分配、CAN2 分配（CAN_CHASSIS1〜4 / CAN_LEG1〜4） |
-| Pi 5 ⇔ gamma_turret | USB-UART（AE-FT234X）で PC_UART へ。P4 の 5V 給電は Pi の USB-A から USB-C へ |
-| トランシーバーモジュール → Pi 5 | UART 3.3V TTL（115200、受信のみ）を AE-CH9102F-TYPEC-BO で USB へ |
+| Pi 5 ⇔ gamma_turret | USB-UART（AE-FT234X）で PC_UART へ。P4 への USB 給電はしない（電源系統の節。USB-C は書き込みとログ取得だけ） |
+| トランシーバーモジュール → Pi 5 | UART 3.3V（115200、受信のみ）を Pi の GPIO14/15（UART0、`/dev/ttyAMA0`）へ直結。PA 3P: 1 GND → ピン 6、2 TX → ピン 10（RXD）、3 RX → ピン 8（TXD） |
 
 ### 電源系統
 
@@ -127,7 +130,7 @@ scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo 
 
 - HP が 0 になるとゲームモジュールが 24V 幹線（ドライブ電源）を切る。P4 キャリアも幹線から給電しているのでモータと一緒に落ちる（v1.0 に切られない電源は無い）。Pi 5 はモバイルバッテリーで生きる。復電後はファームが試合中にコールドスタートするので、起動時に勝手に動かない作り（制御の設計書）と、無通電でメカストが車体を支えることが前提
 - **P4 への USB 給電はしない（2026-11-16 決定。2026-10-24 の「Pi 5 の USB から Stamp-P4 の USB-C へ給電して 24V 断でもマイコンを落とさない」案を取り下げ）**: HP 0 で P4 はモータと一緒に落ち、復電でコールドスタートする。復電 → bridge 再接続 → モータ再イネーブルのラグは実機で確認して許容範囲（2026-11-16、USB-C 無しで 24V 断 → 復電）。取り下げた理由: Stamp-P4 の VBUS は基板の +5V ネットに直結で、USB の 5V が M78AR05 を逆流して 24V バスを約 4 V に保つ（11-16 実測 4.13 V）ため、USB 給電のままだと 24V 断で DAMIAO が低電圧エラーをラッチして Enable では戻らない。USB-C は書き込みとログ取得だけに使う（机上で 24V を切るときは USB-C も抜く）。ファームの起動時に待ちを入れない方針（復電後に素早く動き出す）はこの構成の要
-- Pi 5 は PD 交渉で 5A 電源と認識しない限り USB の合計供給を 600 mA に制限する。Pi の USB から取るのは USB-UART 変換 2 枚（AE-FT234X、AE-CH9102F）だけになったので 600 mA で足りる見込み。足りなければ `config.txt` に **`usb_max_current_enable=1`**（1.6 A まで許可）。モバイルバッテリーでの動作は 2026-11-16 に確認済み（起動・SSH・ビルドまで。長時間の作業は AC アダプタで）
+- Pi 5 は PD 交渉で 5A 電源と認識しない限り USB の合計供給を 600 mA に制限する。Pi の USB から取るのは AE-FT234X 1 枚とゲームパッド受信機だけなので 600 mA で足りる。過電流保護が働くと全ポートが一斉に落ちてファンも止まる（2026-11-28、5V–GND が短絡した CH9102F 基板で経験）。足りなければ `config.txt` に **`usb_max_current_enable=1`**（1.6 A まで許可）。モバイルバッテリーでの動作は 2026-11-16 に確認済み（起動・SSH・ビルドまで。長時間の作業は AC アダプタで）
 
 ### 組立時の注意
 
