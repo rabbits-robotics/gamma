@@ -52,7 +52,7 @@ echo 'dtparam=uart0=on' | sudo tee -a /boot/firmware/config.txt && sudo reboot
 scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo bash /tmp/pi/install.sh
 ```
 
-`pi/` の中身: `gamma_launch.sh`（`ros2 launch rabbits_bringup gamma.launch.py device:=/dev/serial/by-id/usb-FTDI_… input:=gamepad gamepad:=onefun_ps4_native rviz:=false`）、`gamma_launch.service`（起動時に上記を `kota0314` で実行、`Restart=always` 3 秒。bridge がシリアルを開けないと launch ごと終わって再起動するので、FT234X を挿せば数秒でつながる）、`install.sh`。ログは `journalctl -u gamma_launch -f`、止めるなら `sudo systemctl stop gamma_launch`。
+`pi/` の中身: `gamma_launch.sh`（`ros2 launch rabbits_bringup gamma.launch.py device:=/dev/serial/by-id/usb-FTDI_… game_device:=/dev/ttyAMA0 input:=game_client gamepad:=onefun_ps4_native rviz:=false`。入力は既定でゲームモジュール。ゲームパッドで試すときは `sudo systemctl stop gamma_launch && gamma_launch.sh gamepad`。2026-11-29 に game_client へ切り替え）、`gamma_launch.service`（起動時に上記を `kota0314` で実行、`Restart=always` 3 秒。bridge がシリアルを開けないと launch ごと終わって再起動するので、FT234X を挿せば数秒でつながる）、`install.sh`。ログは `journalctl -u gamma_launch -f`、止めるなら `sudo systemctl stop gamma_launch`。
 
 決めごと: `ROS_DOMAIN_ID` は 42（PC と同じ）。試合中は無線禁止なので Wi-Fi は `rfkill block wlan`（beta のまま、再起動後も保持）。cloud-init は `apt upgrade` 後の再起動で SSH のホスト鍵を作り直すことがあったので無効化（`/etc/cloud/cloud-init.disabled`）。P4 への USB 給電はしない（電源系統の節）。`usb_max_current_enable` は不要（Pi の USB から取るのは FT234X 1 枚とゲームパッド受信機だけ）。
 
