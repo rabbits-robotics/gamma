@@ -56,7 +56,7 @@ scp -r pi kota0314@raspberry-pi-5-8:/tmp/ && ssh kota0314@raspberry-pi-5-8 sudo 
 
 決めごと: `ROS_DOMAIN_ID` は 42（PC と同じ）。試合中は無線禁止なので Wi-Fi は `rfkill block wlan`（beta のまま、再起動後も保持）。cloud-init は `apt upgrade` 後の再起動で SSH のホスト鍵を作り直すことがあったので無効化（`/etc/cloud/cloud-init.disabled`）。P4 への USB 給電はしない（電源系統の節）。`usb_max_current_enable` は不要（Pi の USB から取るのは FT234X 1 枚とゲームパッド受信機だけ）。
 
-`gamma.repos`（rabbits_bringup）は今は全パッケージ `main`。実機で動いた時点で `vcs export --exact` でコミット固定し、rabcl は gamma_turret_fw の submodule と同じコミットを指す。
+`gamma.repos`（rabbits_bringup）は 2026-11-30 に実機で動いた状態のコミットで固定済み（rabcl は gamma_turret_fw の submodule と同じ 82aab0d）。以前は全パッケージ `main`。更新するときは rabcl を gamma_turret_fw の submodule と同じコミットを指す。
 
 ## システム構成
 
