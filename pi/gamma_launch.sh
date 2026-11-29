@@ -7,10 +7,14 @@
 #   sudo systemctl stop gamma_launch && gamma_launch.sh gamepad
 set -e
 INPUT="${1:-game_client}"
+# 走りの速度（歩きはその 0.4 倍）。fw の上限は 1.0 m/s / 3.0 rad/s。接地初日（2026-12-01）は遅く始める
+MAX_OMNI_VEL="${MAX_OMNI_VEL:-0.2}"
+MAX_OMNI_ROT_VEL="${MAX_OMNI_ROT_VEL:-0.5}"
 source /opt/ros/jazzy/setup.bash
 source "${HOME}/rabbits_ws/install/setup.bash"
 export ROS_DOMAIN_ID=42
 exec ros2 launch rabbits_bringup gamma.launch.py \
   device:=/dev/serial/by-id/usb-FTDI_FT230X_Basic_UART_DP04TJ8I-if00-port0 \
   game_device:=/dev/ttyAMA0 \
-  "input:=${INPUT}" gamepad:=onefun_ps4_native rviz:=false
+  "input:=${INPUT}" gamepad:=onefun_ps4_native rviz:=false \
+  "max_omni_vel:=${MAX_OMNI_VEL}" "max_omni_rot_vel:=${MAX_OMNI_ROT_VEL}"
