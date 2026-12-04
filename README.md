@@ -51,7 +51,7 @@ scp -r pi <ユーザー>@<ホスト>:/tmp/ && ssh <ユーザー>@<ホスト> sud
 |---|---|
 | `gamma_launch.sh` / `gamma_launch.service` | 起動時に `gamma.launch.py` を上げる。入力は既定でゲームモジュール |
 | `gamma_record.sh` / `gamma_record.service` | 起動時から rosbag を `~/bags/` に記録する。合計が上限を超えたら古い記録から消す |
-| `install.sh` | 上の 4 つを入れて有効にする |
+| `install.sh` | 上の 4 つを入れて有効にし、起動し直す |
 
 USB-UART 変換のデバイス名（`/dev/serial/by-id/...`）は、使う変換基板に合わせて `gamma_launch.sh` を書き換える。
 
