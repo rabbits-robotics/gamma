@@ -1,14 +1,14 @@
 # gamma の rosbag を起動時から記録する systemd のシステムサービス（/etc/systemd/system に置く）。
 # 中身は gamma_record.sh（~/bags に mcap、圧縮なし、合計 20 GB で古いものから消す）。ログは journalctl -u gamma_record
 # 止める: sudo systemctl stop gamma_record（既定の SIGTERM で bag を閉じる。端末無しでは SIGINT が効かない）
+# User= の値は install.sh が実行ユーザー名に置き換える（このファイルを直接コピーしない）
 [Unit]
 Description=gamma rosbag record (~/bags, pruned to 20 GB)
 After=gamma_launch.service
 
 [Service]
-User=kota0314
-Group=kota0314
-WorkingDirectory=/home/kota0314
+User=@USER@
+WorkingDirectory=~
 ExecStart=/usr/local/bin/gamma_record.sh
 Nice=10
 Restart=always

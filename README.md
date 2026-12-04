@@ -37,8 +37,8 @@ colcon build --symlink-install --cmake-args -DCMAKE_BUILD_TYPE=Release
 # 2. トランシーバーモジュール用の UART（GPIO14 / 15 を /dev/ttyAMA0 にする。再起動が要る）
 echo 'dtparam=uart0=on' | sudo tee -a /boot/firmware/config.txt && sudo reboot
 
-# 3. 自動起動（このリポジトリの pi/ を Pi にコピーして入れる）
-scp -r pi <ユーザー>@<ホスト>:/tmp/ && ssh <ユーザー>@<ホスト> sudo bash /tmp/pi/install.sh
+# 3. 自動起動（このリポジトリの pi/ を Pi にコピーして入れる。サービスを動かすユーザーは引数で渡す。省略すると sudo を実行したユーザー）
+scp -r pi <ユーザー>@<ホスト>:/tmp/ && ssh <ユーザー>@<ホスト> sudo bash /tmp/pi/install.sh [実行ユーザー]
 ```
 
 コミット固定版を入れるときは、`default_package_list.repos` の代わりに rabbits_bringup の `gamma.repos` を使う。`gamma.repos` を更新するときは、rabcl を gamma_turret_fw の submodule と同じコミットにする。
@@ -51,7 +51,7 @@ scp -r pi <ユーザー>@<ホスト>:/tmp/ && ssh <ユーザー>@<ホスト> sud
 | `gamma_record.sh` / `gamma_record.service` | 起動時から rosbag を `~/bags/` に記録する。合計が上限を超えたら古い記録から消す |
 | `install.sh` | 上の 4 つを入れて有効にする |
 
-サービスの実行ユーザーと、USB-UART 変換のデバイス名（`/dev/serial/by-id/...`）は、使う Pi と変換基板に合わせて `pi/` のファイルを書き換える。
+USB-UART 変換のデバイス名（`/dev/serial/by-id/...`）は、使う変換基板に合わせて `gamma_launch.sh` を書き換える。
 
 ## システム構成
 
