@@ -1,7 +1,7 @@
 #!/bin/bash
 # gamma の rosbag を記録する。systemd の gamma_record.service から呼ばれる（/usr/local/bin に置く）。
 # 手で動かしてもよい（Ctrl-C で閉じる）。端末無し（systemd）では SIGINT が効かないので、サービスは SIGTERM で止める
-# （ros2 bag record は SIGTERM でも bag を閉じる。Docker の sim で確認 2026-11-30）。
+# （ros2 bag record は SIGTERM でも bag を閉じる。Docker の sim で確認）。
 #
 # - 保存先は ~/bags/<日時>/。mcap、圧縮なし（動作中に圧縮の CPU 負荷を出さない。SSD なので容量で受ける）、500 MB ごとに分割
 # - SSD を埋めないように、~/bags の合計が BAGS_MAX_MB（既定 20000 MB）を超えたら古い記録から消す。
