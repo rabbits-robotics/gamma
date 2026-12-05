@@ -6,13 +6,13 @@
 # - 保存先は ~/bags/<日時>/。mcap、圧縮なし（動作中に圧縮の CPU 負荷を出さない。SSD なので容量で受ける）、500 MB ごとに分割
 # - SSD を埋めないように、~/bags の合計が BAGS_MAX_MB（既定 20000 MB）を超えたら古い記録から消す。
 #   起動時と、記録中も 5 分ごとに見る（記録中の自分のフォルダは消さない）
-# - 目安: 全部で 100 Hz × 4 トピック + 50 Hz × 2 で、およそ 600 MB/h（実測で直す）→ 20 GB で約 30 時間
+# - 目安: 全部で 100 Hz × 5 トピック + 50 Hz × 2 で、およそ 850 MB/h（実測で直す）→ 20 GB で約 24 時間
 # - 見るとき: ros2 bag info ~/bags/<日時>、PC に持ってくるなら scp -r
 set -e
 BAGS_DIR="${HOME}/bags"
 BAGS_MAX_MB="${BAGS_MAX_MB:-20000}"
 TOPICS=(
-  /joint_states /motor_commands /reference_command /imu/data
+  /joint_states /motor_status /motor_commands /reference_command /imu/data
   /game_data_input /game_data_robot /firmware_reboot
 )
 

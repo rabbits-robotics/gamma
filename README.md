@@ -134,6 +134,7 @@ USB-UART 変換のデバイス名（`/dev/serial/by-id/...`）は、使う変換
 - gamma_turret に USB で給電しない。Stamp-P4 の USB-C は書き込みとログ取得にだけ使い、机上で 24V を切るときは USB-C も抜く（理由は設計方針）
 - Pi の USB は、5A 電源と認識されない限り合計 600 mA に制限される。過電流保護が働くと全ポートが一斉に落ちる。足りなければ `config.txt` に `usb_max_current_enable=1` を足す
 - ゲームパッドで動かすときは、サービスを止めて引数で切り替える（`sudo systemctl stop gamma_launch && gamma_launch.sh gamepad`）。ログは `journalctl -u gamma_launch -f`
+- 右後の車輪のモータは、温度の表示が 194 ℃ で固定になっている個体。bag の再生では、このモータの温度のグラフが常に赤になる
 
 ## 設計方針
 
